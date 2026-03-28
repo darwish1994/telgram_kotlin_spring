@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: messaging-platform
+
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/messaging_platform}
+      auto-index-creation: true
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        prefetch: 10
+        concurrency: 3
+        max-concurrency: 10
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-attempts: 3
+          multiplier: 2.0
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+  error:
+    include-message: always
+    include-binding-errors: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  security:
+    api-key: ${APP_SECURITY_API_KEY:changeme-dev}
+    api-key-header: X-API-Key
+
+messaging:
+  rabbitmq:
+    outbound:
+      exchange: messaging.outbound
+      routing-key: message.send
+      queue: messaging.outbound.queue
+      dlq: messaging.outbound.dlq
+    inbound:
+      exchange: messaging.inbound
+      routing-key: message.received
+      queue: messaging.inbound.queue
+      dlq: messaging.inbound.dlq
+
+  telegram:
+    session-storage-path: ${TELEGRAM_SESSION_PATH:./sessions}
+    max-reconnect-attempts: 5
+    reconnect-delay-ms: 3000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+
+logging:
+  level:
+    root: INFO
+    com.platform.messaging: DEBUG
+    org.springframework.amqp: WARN
+    org.springframework.data.mongodb: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId}] %logger{36} - %msg%n"
